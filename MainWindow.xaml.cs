@@ -288,6 +288,14 @@ public sealed partial class MainWindow : Window
             {
                 logger.LogInfo($"BCD found: {b.FullPath}");
                 
+                // Exclude installation media BCDs (mounted ISO/DVD): paths under Windows\Boot\DVD are always setup media.
+                // When an ISO is mounted as a folder on C:\, these live on the system volume so drive-type check doesn't catch them.
+                if (IsInstallationMediaBcdPath(b.FullPath))
+                {
+                    logger.LogInfo($"Skipping installation media BCD (DVD/ISO): {b.FullPath}");
+                    continue;
+                }
+                
                 // Check if this is an excluded drive type (CD-ROM, network, RAM disk) - skip read-only/non-writable media
                 if (IsExcludedDriveType(b.FullPath))
                 {
@@ -781,6 +789,19 @@ public sealed partial class MainWindow : Window
             var logger = LoggingService.Instance;
             logger.LogInfo($"Restore clicked for: {item.FullPath}");
         }
+    }
+
+    /// <summary>
+    /// Returns true if the BCD path is from Windows installation media (mounted ISO/DVD).
+    /// Paths under \Windows\Boot\DVD\ or containing \Boot\DVD\ are setup media and must be excluded
+    /// so we don't show them as editable system BCDs or misattribute them to the system drive.
+    /// </summary>
+    private static bool IsInstallationMediaBcdPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        // Normalize for comparison (forward slashes possible in some APIs)
+        var normalized = path.Replace('/', '\\');
+        return normalized.IndexOf(@"\DVD\", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static bool IsExcludedDriveType(string path)

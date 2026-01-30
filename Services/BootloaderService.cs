@@ -174,6 +174,10 @@ public sealed class BootloaderService
                             // Normalize path to GUID format (convert drive letters to GUID)
                             var normalizedPath = NormalizeFilePathToGuid(path);
                             
+                            // Exclude files under Windows\Boot\DVD (installation media / mounted ISO) so they are never listed
+                            if (normalizedPath.IndexOf(@"\DVD\", StringComparison.OrdinalIgnoreCase) >= 0)
+                                continue;
+                            
                             outList.Add(new BootloaderFileInfo
                             {
                                 FullPath = normalizedPath,
